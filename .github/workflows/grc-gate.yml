@@ -1,0 +1,352 @@
+# .github/workflows/grc-gate.yml
+# =============================================================================
+# GRC gate for the Acme Health intake workload (Layer 3).
+#
+#   policy-suite  every PR / push / manual run. No AWS. Tests the Rego suite and
+#                 proves the policies catch all 8 GAPS.md gaps (fixtures).
+#   gate          PRs and manual runs. Assumes gh-plan (read-only), plans, runs the
+#                 Conftest gate + OSCAL checks, signs the evidence (Cosign keyless)
+#                 and vaults it, then verifies what it vaulted. A failed gate is
+#                 still vaulted, then fails the PR.
+#   apply         push to main only, through the protected `production`
+#                 environment. Assumes gh-apply, re-plans, re-gates, applies, and
+#                 vaults the apply evidence. Skipped until remote state exists.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables),
+# taken from `terraform output` after Layer 1 is applied:
+#   AWS_ROLE_ARN        gh_plan_role_arn
+#   AWS_APPLY_ROLE_ARN  gh_apply_role_arn
+#   EVIDENCE_VAULT      evidence_vault_name   (unset = build and sign, don't upload)
+#   TF_STATE_BUCKET     S3 bucket for remote state (unset = apply job is skipped)
+#
+# SOC 2: CC8.1 (change gate), CC4.1 / CC7.2 (signed, immutable evidence),
+#        CC6.1 (short-lived OIDC credentials, no stored keys)
+# NIST 800-53: cm-3, cm-5, ca-7, au-9, ia-5
+# =============================================================================
+name: grc-gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default; jobs widen only what they need.
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  TF_DIR: terraform
+  TF_VAR_github_org: ${{ github.repository_owner }}
+  TF_VAR_github_repo: ${{ github.event.repository.name }}
+  TF_IN_AUTOMATION: "true"
+  # Pinned tool versions (same as local development) and published SHA-256s.
+  TERRAFORM_VERSION: 1.16.0
+  OPA_VERSION: 1.21.1
+  OPA_SHA256: 668506eb17a2eaa1fce6cc0d1f42ef85125d4ac5bda5fc74d1152d0c77145031
+  CONFTEST_VERSION: 0.71.1
+  CONFTEST_SHA256: c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985
+  REGAL_VERSION: 0.43.0
+  REGAL_SHA256: 5e7d030064e307d54e6ffa3d85b8d9052d3d40b7afa10262c86c886f8a76559d
+  COSIGN_VERSION: 3.1.6
+  COSIGN_SHA256: 318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
+  TRESTLE_VERSION: 5.2.2
+
+jobs:
+  # ---------------------------------------------------------------------------
+  policy-suite:
+    name: Policy suite (no AWS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OPA, Conftest, Regal (checksum-verified)
+        run: &install-policy-tools |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLo opa "https://github.com/open-policy-agent/opa/releases/download/v${OPA_VERSION}/opa_linux_amd64_static"
+          echo "${OPA_SHA256}  opa" | sha256sum -c -
+          curl -fsSLo conftest.tgz "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          echo "${CONFTEST_SHA256}  conftest.tgz" | sha256sum -c -
+          tar -xzf conftest.tgz conftest
+          curl -fsSLo regal "https://github.com/open-policy-agent/regal/releases/download/v${REGAL_VERSION}/regal_Linux_x86_64"
+          echo "${REGAL_SHA256}  regal" | sha256sum -c -
+          chmod +x opa conftest regal
+          sudo mv opa conftest regal /usr/local/bin/
+
+      - name: Rego suite + fixture self-test
+        run: |
+          chmod +x scripts/*.sh
+          scripts/policy-gate.sh --fixtures --out evidence/policy-suite
+
+      - name: Upload suite results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-suite-${{ github.run_id }}
+          path: evidence/policy-suite/
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  gate:
+    name: Plan, gate, sign, vault
+    needs: policy-suite
+    # Fork PRs get no OIDC token, so they stop at policy-suite.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write        # AWS OIDC + Cosign keyless signing
+      pull-requests: write   # PR summary comment
+    env:
+      RUN_ID: gh-${{ github.run_id }}-${{ github.run_attempt }}-plan
+      EVIDENCE_VAULT: ${{ vars.EVIDENCE_VAULT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check repository variables
+        env:
+          ROLE: ${{ vars.AWS_ROLE_ARN }}
+        run: |
+          if [[ -z "$ROLE" ]]; then
+            echo "::error::Set repository variable AWS_ROLE_ARN to terraform output gh_plan_role_arn"
+            exit 1
+          fi
+          [[ -n "$EVIDENCE_VAULT" ]] || echo "::warning::EVIDENCE_VAULT is not set: evidence will be signed but not vaulted"
+
+      - name: Configure AWS credentials (gh-plan, OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: grc-gate-plan-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OPA, Conftest, Regal (checksum-verified)
+        run: *install-policy-tools
+
+      - name: Install Cosign and compliance-trestle
+        run: &install-evidence-tools |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLo cosign "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64"
+          echo "${COSIGN_SHA256}  cosign" | sha256sum -c -
+          chmod +x cosign && sudo mv cosign /usr/local/bin/
+          python -m pip install --quiet "compliance-trestle==${TRESTLE_VERSION}"
+          echo "OSCAL_PYTHON=$(command -v python)" >>"$GITHUB_ENV"
+
+      - name: Terraform init (remote state if configured)
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: &tf-init |
+          set -euo pipefail
+          if [[ -n "${TF_STATE_BUCKET:-}" ]]; then
+            # CI-only backend file; main.tf and the other Layer 1 files stay unchanged.
+            printf 'terraform {\n  backend "s3" {}\n}\n' >"$TF_DIR/zz_ci_backend.tf"
+            terraform -chdir="$TF_DIR" init -input=false -no-color \
+              -backend-config="bucket=${TF_STATE_BUCKET}" \
+              -backend-config="key=acme-health-intake/terraform.tfstate" \
+              -backend-config="region=${AWS_REGION}" \
+              -backend-config="encrypt=true" \
+              -backend-config="use_lockfile=true"
+          else
+            echo "::warning::TF_STATE_BUCKET not set: planning against empty local state (the gate still evaluates the full configuration)"
+            terraform -chdir="$TF_DIR" init -input=false -no-color
+          fi
+
+      - name: Terraform fmt, validate, plan
+        id: plan
+        run: |
+          set -euo pipefail
+          OUT="evidence/${RUN_ID}/terraform"; mkdir -p "$OUT"
+          terraform -chdir="$TF_DIR" fmt -check -recursive -no-color 2>&1 | tee "$OUT/fmt.txt"
+          terraform -chdir="$TF_DIR" validate -no-color 2>&1 | tee "$OUT/validate.txt"
+          # -lock=false: gh-plan is read-only and can't write the state lock.
+          terraform -chdir="$TF_DIR" plan -input=false -no-color -lock=false -out=tfplan 2>&1 | tee "$OUT/plan.txt"
+          terraform -chdir="$TF_DIR" show -json tfplan >"$TF_DIR/plan.json"
+          echo "summary=$(grep -E '^Plan:|No changes' "$OUT/plan.txt" | head -1)" >>"$GITHUB_OUTPUT"
+
+      - name: Gate, OSCAL, sign, vault
+        id: capture
+        if: always() && steps.plan.outcome == 'success'
+        run: |
+          set -euo pipefail
+          chmod +x scripts/*.sh
+          ARGS=(--plan "$TF_DIR/plan.json" --run-id "$RUN_ID" --sign keyless)
+          [[ -n "$EVIDENCE_VAULT" ]] || ARGS+=(--no-upload)
+          scripts/capture-evidence.sh "${ARGS[@]}"
+
+      - name: Verify vaulted evidence
+        id: verify
+        if: always() && steps.capture.outcome != 'skipped' && env.EVIDENCE_VAULT != ''
+        run: |
+          scripts/verify-evidence.sh --vault "$EVIDENCE_VAULT" --run-id "$RUN_ID" \
+            --certificate-identity "${{ github.server_url }}/${{ github.workflow_ref }}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --workdir "evidence/verify-${RUN_ID}"
+
+      - name: Upload evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grc-evidence-${{ env.RUN_ID }}
+          # Results, manifest and receipt only. Plans, apply logs and bundles hold
+          # account IDs and ARNs: they live in the private vault, not in artifacts.
+          path: |
+            evidence/
+            !evidence/**/plan.json
+            !evidence/**/plan.txt
+            !evidence/**/apply.txt
+            !evidence/**/terraform-*.txt
+            !evidence/*.tar.gz*
+          retention-days: 90
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## GRC gate: \`${RUN_ID}\`"
+            echo
+            echo "| Step | Result |"
+            echo "|---|---|"
+            echo "| Terraform plan | ${{ steps.plan.outcome }} — ${{ steps.plan.outputs.summary }} |"
+            echo "| Conftest gate + OSCAL + signing | ${{ steps.capture.outcome }} |"
+            echo "| Vault verification | ${{ steps.verify.outcome }} |"
+            echo
+            if [[ -n "$EVIDENCE_VAULT" ]]; then
+              echo "Evidence: \`s3://${EVIDENCE_VAULT}/runs/${RUN_ID}/receipt.json\`"
+            else
+              echo "Evidence: workflow artifact only (EVIDENCE_VAULT not set)"
+            fi
+            RES="evidence/${RUN_ID}/policy/conftest-results.txt"
+            if [[ -f "$RES" ]] && grep -q '^FAIL' "$RES"; then
+              echo; echo "### Policy violations"; echo '```'; grep '^FAIL' "$RES"; echo '```'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY" >gate-summary.md
+
+      - name: Comment on PR
+        # always(): red runs are the ones reviewers most need to see.
+        if: always() && github.event_name == 'pull_request'
+        uses: peter-evans/create-or-update-comment@v4
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body-path: gate-summary.md
+
+  # ---------------------------------------------------------------------------
+  apply:
+    name: Apply (production)
+    needs: policy-suite
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      vars.TF_STATE_BUCKET != '' && vars.AWS_APPLY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    # Required reviewers on this environment are the human approval (ac-5, cm-3).
+    # gh-apply's trust policy only accepts ref main or environment production.
+    environment: production
+    concurrency:
+      group: terraform-apply-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RUN_ID: gh-${{ github.run_id }}-${{ github.run_attempt }}-apply
+      EVIDENCE_VAULT: ${{ vars.EVIDENCE_VAULT }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (gh-apply, OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-session-name: grc-gate-apply-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OPA, Conftest, Regal (checksum-verified)
+        run: *install-policy-tools
+
+      - name: Install Cosign and compliance-trestle
+        run: *install-evidence-tools
+
+      - name: Terraform init (remote state)
+        run: *tf-init
+
+      - name: Terraform plan
+        id: plan
+        run: |
+          set -euo pipefail
+          OUT="evidence/${RUN_ID}/terraform"; mkdir -p "$OUT"
+          terraform -chdir="$TF_DIR" plan -input=false -no-color -out=tfplan 2>&1 | tee "$OUT/plan.txt"
+          terraform -chdir="$TF_DIR" show -json tfplan >"$TF_DIR/plan.json"
+
+      # Re-gate the exact plan being applied: the PR's plan may be stale by now.
+      - name: Policy gate on the plan to apply
+        id: gate
+        run: |
+          chmod +x scripts/*.sh
+          scripts/policy-gate.sh --plan "$TF_DIR/plan.json" --out "$RUNNER_TEMP/pre-apply-gate"
+
+      - name: Terraform apply (saved plan only)
+        id: apply
+        run: |
+          set -euo pipefail
+          terraform -chdir="$TF_DIR" apply -input=false -no-color tfplan 2>&1 \
+            | tee "evidence/${RUN_ID}/terraform/apply.txt"
+
+      - name: Sign and vault apply evidence
+        id: capture
+        if: always() && steps.plan.outcome == 'success'
+        run: |
+          set -euo pipefail
+          echo "gate=${{ steps.gate.outcome }} apply=${{ steps.apply.outcome }}" \
+            >"evidence/${RUN_ID}/terraform/outcome.txt"
+          ARGS=(--plan "$TF_DIR/plan.json" --run-id "$RUN_ID" --sign keyless)
+          [[ -n "$EVIDENCE_VAULT" ]] || ARGS+=(--no-upload)
+          scripts/capture-evidence.sh "${ARGS[@]}"
+
+      - name: Verify vaulted evidence
+        if: always() && steps.capture.outcome != 'skipped' && env.EVIDENCE_VAULT != ''
+        run: |
+          scripts/verify-evidence.sh --vault "$EVIDENCE_VAULT" --run-id "$RUN_ID" \
+            --certificate-identity "${{ github.server_url }}/${{ github.workflow_ref }}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --workdir "evidence/verify-${RUN_ID}"
+
+      - name: Upload evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: grc-evidence-${{ env.RUN_ID }}
+          # Results, manifest and receipt only. Plans, apply logs and bundles hold
+          # account IDs and ARNs: they live in the private vault, not in artifacts.
+          path: |
+            evidence/
+            !evidence/**/plan.json
+            !evidence/**/plan.txt
+            !evidence/**/apply.txt
+            !evidence/**/terraform-*.txt
+            !evidence/*.tar.gz*
+          retention-days: 90
