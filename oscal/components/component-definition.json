@@ -1,0 +1,1461 @@
+{
+  "component-definition": {
+    "uuid": "4d4b2d26-150f-4f15-91fd-cc8e8668ae23",
+    "metadata": {
+      "title": "Acme Health Patient Intake API: governed system",
+      "last-modified": "2026-12-22T19:21:27.000000+00:00",
+      "version": "0.1.0-draft",
+      "oscal-version": "1.1.3",
+      "roles": [
+        {
+          "id": "provider",
+          "title": "Provider"
+        }
+      ],
+      "parties": [
+        {
+          "uuid": "8cb5dcab-7e68-46e4-86a7-62751b08f18d",
+          "type": "organization",
+          "name": "Acme Health (CGE-P capstone)"
+        }
+      ],
+      "remarks": "Primary framework: SOC 2 TSC. AICPA publishes no OSCAL TSC catalog, so control-ids cite NIST SP 800-53 Rev 5 and each requirement carries soc2-tsc props (secondary: hipaa, cmmc-l2)."
+    },
+    "components": [
+      {
+        "uuid": "16d64706-7635-491d-96f5-c6fd4e666f62",
+        "type": "software",
+        "title": "Intake workload GRC baseline (Terraform)",
+        "description": "Customer-managed KMS keys, Object Lock evidence vault, multi-region CloudTrail, and hardening overrides closing GAP-01 through GAP-08 on the starter's S3, DynamoDB, Lambda, IAM and API Gateway resources.",
+        "purpose": "Make the PHI intake workload audit-defensible by construction.",
+        "props": [
+          {
+            "name": "primary-framework",
+            "value": "SOC 2 Trust Services Criteria"
+          }
+        ],
+        "responsible-roles": [
+          {
+            "role-id": "provider",
+            "party-uuids": [
+              "8cb5dcab-7e68-46e4-86a7-62751b08f18d"
+            ]
+          }
+        ],
+        "control-implementations": [
+          {
+            "uuid": "1d2e314b-e41b-4bff-ba1a-6cabd74f7f8f",
+            "source": "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",
+            "description": "NIST 800-53 Rev 5 controls implemented by the Terraform baseline, cross-referenced to SOC 2 TSC.",
+            "implemented-requirements": [
+              {
+                "uuid": "7ba7b934-a4e7-4836-8a54-eda96d65954c",
+                "control-id": "sc-28",
+                "description": "PHI at rest is encrypted with a customer-managed KMS key (aws_kms_key.phi) under Acme custody: S3 uploads use SSE-KMS with an S3 Bucket Key; the DynamoDB submissions table, the Lambda DLQ and the API access log group are encrypted with the same CMK. Audit data (evidence vault, CloudTrail) uses a separate CMK (aws_kms_key.evidence). AWS KMS keys are protected by FIPS 140-validated HSMs.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.1"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "C1.1"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(a)(2)(iv)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.11"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-01"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-02"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_kms_key.phi"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_server_side_encryption_configuration.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_dynamodb_table.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_sqs_queue.intake_dlq"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_log_group.api_access"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap01_s3_cmk"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap02_dynamodb_cmk"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap02_dynamodb_cmk.rego",
+                    "text": "Conftest gate: compliance.soc2.gap02_dynamodb_cmk (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap01_s3_cmk.rego",
+                    "text": "Conftest gate: compliance.soc2.gap01_s3_cmk (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/kms.tf",
+                    "text": "Terraform source: kms.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Encryption at rest (GAP-01, GAP-02): policy/conftest-results.json shows gap01_s3_cmk and gap02_dynamodb_cmk passing; policy/plan.json shows SSE-KMS with the PHI key on the uploads bucket, DynamoDB table, DLQ and API access log group. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "f599104d-dac1-4da8-9423-a98d01597bcf",
+                "control-id": "sc-12",
+                "description": "Two customer-managed keys separate PHI custody from audit custody. Both have automatic rotation every 365 days and a 30-day deletion window. Key policies grant administration to the account root only; service use is delegated via IAM, and the Lambda may use the PHI key only through S3, DynamoDB or SQS (kms:ViaService).",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.1"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(a)(2)(iv)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.10"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_kms_key.phi"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_kms_key.evidence"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.gh_apply"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap01_s3_cmk"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap01_s3_cmk.rego",
+                    "text": "Conftest gate: compliance.soc2.gap01_s3_cmk (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/kms.tf",
+                    "text": "Terraform source: kms.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/evidence-vault.tf",
+                    "text": "Terraform source: evidence-vault.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/oidc-trust.tf",
+                    "text": "Terraform source: oidc-trust.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Key management: policy/plan.json shows both customer-managed keys (PHI and evidence) with 365-day rotation and their key policies; policy/conftest-results.json shows gap01_s3_cmk rejecting AWS-managed keys. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "The gh-apply CI role is explicitly denied administration of the evidence key (PutKeyPolicy, ScheduleKeyDeletion, DisableKey, CreateGrant, alias changes) via DenyEvidenceKeyAdministration, and key disable/delete/policy events raise an alarm (si-4)."
+              },
+              {
+                "uuid": "2a399c57-629d-474e-bcde-7fc07dbfee83",
+                "control-id": "sc-8",
+                "description": "Bucket policies on the uploads bucket, evidence vault and CloudTrail bucket deny every request where aws:SecureTransport is false. The uploads bucket also denies TLS versions below 1.2 (s3:TlsVersion). API Gateway HTTP APIs serve HTTPS only.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.7"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(e)(1)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.8"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-03"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_policy.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_policy.evidence_vault"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_policy.cloudtrail"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap03_s3_tls"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap03_s3_tls.rego",
+                    "text": "Conftest gate: compliance.soc2.gap03_s3_tls (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/evidence-vault.tf",
+                    "text": "Terraform source: evidence-vault.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/cloudtrail.tf",
+                    "text": "Terraform source: cloudtrail.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "TLS-only access (GAP-03): policy/conftest-results.json shows gap03_s3_tls passing; policy/plan.json shows the aws:SecureTransport deny on the uploads, vault and CloudTrail bucket policies. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "1c215c11-9b98-4c14-bae9-cbd1f5654ade",
+                "control-id": "ac-3",
+                "description": "Access to PHI stores is enforced by IAM and resource policies: all four S3 public-access-block settings are explicitly true on the uploads, vault and CloudTrail buckets; bucket policies restrict CloudTrail writes to this trail (aws:SourceArn); the vault denies bucket deletion and governance bypass to every principal except account root.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.1"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(a)(1)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AC.L2-3.1.1"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_public_access_block.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_public_access_block.evidence_vault"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_public_access_block.cloudtrail"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/evidence-vault.tf",
+                    "text": "Terraform source: evidence-vault.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/cloudtrail.tf",
+                    "text": "Terraform source: cloudtrail.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Public access blocked: policy/plan.json shows all four public-access-block settings true on the uploads, vault and CloudTrail buckets (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "7c4e3853-bb06-4b5e-a187-9253e0fae481",
+                "control-id": "ac-6",
+                "description": "The intake Lambda's inline policy is reduced from dynamodb:* and s3:* to exactly what handler.py performs: dynamodb:PutItem on the submissions table, s3:PutObject under uploads/ only, sqs:SendMessage to its DLQ, and KMS use restricted by kms:ViaService. Managed policies are limited to basic execution, VPC ENI management and X-Ray write.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.3"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(a)(1)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AC.L2-3.1.5"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-07"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.lambda_inline"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap07_lambda_least_privilege"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap07_lambda_least_privilege.rego",
+                    "text": "Conftest gate: compliance.soc2.gap07_lambda_least_privilege (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Lambda least privilege (GAP-07): policy/conftest-results.json shows gap07_lambda_least_privilege passing; policy/plan.json shows the inline policy limited to PutItem, PutObject on uploads/*, SendMessage and KMS via service. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "981d28a4-ea4a-44a4-bd7e-d78f4711c534",
+                "control-id": "sc-7",
+                "description": "The Lambda runs in two private subnets with no internet or NAT route. It reaches S3 and DynamoDB only through gateway VPC endpoints on a private route table. Its security group has no ingress and allows only TCP 443 egress to the S3 and DynamoDB endpoint prefix lists. The API stage is rate-limited.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.6"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(e)(1)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.1"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-05"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-08"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_security_group.lambda"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.s3"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.dynamodb"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_route_table.private"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap05_lambda_vpc"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap05_lambda_vpc.rego",
+                    "text": "Conftest gate: compliance.soc2.gap05_lambda_vpc (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Network boundary (GAP-05; WAF still open): policy/conftest-results.json shows gap05_lambda_vpc passing; policy/plan.json shows the Lambda in private subnets, its security group and the S3 and DynamoDB gateway endpoints. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "RESIDUAL (GAP-08, WAF): AWS WAFv2 cannot be associated with API Gateway HTTP APIs. Compensating controls: stage throttling (sc-5) and access logging (au-3). PLANNED: migrate to a REST API or front with CloudFront + WAF managed rule groups."
+              },
+              {
+                "uuid": "de3eb969-fd2d-4970-916d-7c35e3b9d649",
+                "control-id": "sc-5",
+                "description": "Reserved concurrency caps the intake Lambda (var.lambda_reserved_concurrency) and the API stage enforces steady-state and burst throttling (var.api_throttle_rate / var.api_throttle_burst), limiting the impact of request floods and runaway cost.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "A1.1"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SC.L2-3.13.1"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-06"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-08"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_apigatewayv2_stage.default"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap06_lambda_resilience"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap08_api_logging_throttling"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap08_api_logging_throttling.rego",
+                    "text": "Conftest gate: compliance.soc2.gap08_api_logging_throttling (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap06_lambda_resilience.rego",
+                    "text": "Conftest gate: compliance.soc2.gap06_lambda_resilience (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Capacity limits (GAP-06, GAP-08): policy/conftest-results.json shows gap06_lambda_resilience and gap08_api_logging_throttling passing; policy/plan.json shows API throttling and reserved concurrency 10 (planned value: live once the Lambda quota increase is applied). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "2765cd8d-d45c-4fe7-80de-2b1317909919",
+                "control-id": "cp-9",
+                "description": "Versioning is enabled on the uploads bucket so overwritten or deleted PHI objects are recoverable. The DynamoDB submissions table has point-in-time recovery (continuous backups, 35-day restore window). The evidence vault and CloudTrail bucket are versioned. Failed asynchronous invocations are retained 14 days in an encrypted DLQ.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "A1.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(a)(7)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "MP.L2-3.8.9"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-04"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_versioning.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_dynamodb_table.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_sqs_queue.intake_dlq"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap04_recoverability"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap04_recoverability.rego",
+                    "text": "Conftest gate: compliance.soc2.gap04_recoverability (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Recoverability (GAP-04): policy/conftest-results.json shows gap04_recoverability passing; policy/plan.json shows uploads bucket versioning and DynamoDB point-in-time recovery. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "Restore testing (A1.3) is a recurring procedure: perform and record a PITR restore and an S3 version restore at least annually."
+              },
+              {
+                "uuid": "a80bf31d-9368-471e-9d4b-7c0dc410114e",
+                "control-id": "au-12",
+                "description": "A multi-region CloudTrail trail with global service events records all management events (read and write) in every region, plus data events for every object in the uploads bucket and every item operation on the submissions table, so each PHI read and write is attributable. Events stream to a CMK-encrypted CloudWatch log group. API Gateway writes structured access logs for every request to a dedicated, CMK-encrypted log group.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.1"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "C1.1"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(b)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AU.L2-3.3.1"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-08"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudtrail.main"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_log_group.cloudtrail"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_log_group.api_access"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_apigatewayv2_stage.default"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap08_api_logging_throttling"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap08_api_logging_throttling.rego",
+                    "text": "Conftest gate: compliance.soc2.gap08_api_logging_throttling (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/cloudtrail.tf",
+                    "text": "Terraform source: cloudtrail.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Audit logging (GAP-08): policy/conftest-results.json shows gap08_api_logging_throttling passing; policy/plan.json shows the multi-region trail with PHI data events and the API access log settings. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "3088a2c7-a7b6-45cc-a4c3-823d6c21270a",
+                "control-id": "au-3",
+                "description": "API access log records capture request ID, source IP, time, method, route, status, protocol, response length, integration latency and integration error. Request bodies are deliberately excluded because they contain PHI. CloudTrail records identity, time, source, action, resource and outcome for each API call.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(b)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AU.L2-3.3.2"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-08"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_apigatewayv2_stage.default"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudtrail.main"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap08_api_logging_throttling"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap08_api_logging_throttling.rego",
+                    "text": "Conftest gate: compliance.soc2.gap08_api_logging_throttling (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/cloudtrail.tf",
+                    "text": "Terraform source: cloudtrail.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Audit record content (GAP-08): policy/conftest-results.json shows gap08_api_logging_throttling passing; policy/plan.json shows the API access log format fields (request ID, source IP, route, status, latency). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "ab37d478-6b53-4b52-88bc-d1f5bcd6bfed",
+                "control-id": "au-9",
+                "description": "CloudTrail log-file validation produces signed digest files so tampering is detectable. Logs are encrypted with the audit CMK and written to a dedicated bucket outside the CI apply role's bucket prefix. The gh-apply role is explicitly denied cloudtrail:StopLogging, DeleteTrail, UpdateTrail and PutEventSelectors, and denied deleting, re-keying, changing retention of, or altering metric filters on the CloudTrail and API access log groups. Trail changes raise an alarm (si-4).",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(b)"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(c)(1)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AU.L2-3.3.8"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudtrail.main"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket.cloudtrail"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_log_group.cloudtrail"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.gh_apply"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/cloudtrail.tf",
+                    "text": "Terraform source: cloudtrail.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/oidc-trust.tf",
+                    "text": "Terraform source: oidc-trust.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Audit log protection (partial): policy/plan.json shows CloudTrail log-file validation, the evidence-key encryption and gh-apply's audit-tampering denies (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "RESIDUAL: the CloudTrail S3 bucket has no Object Lock, so an account administrator could delete log files; log-file validation makes this detectable but not preventable. Accepted for the lab so the account can be torn down. PLANNED (production): Object Lock COMPLIANCE on the trail bucket, or delivery to a separate log-archive account."
+              },
+              {
+                "uuid": "9a1408a0-d0a0-448f-804b-933daa01d4eb",
+                "control-id": "au-11",
+                "description": "The evidence vault applies S3 Object Lock default retention to every object (var.evidence_lock_mode, var.evidence_retention_days). API access logs are retained for 365 days.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC4.1"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.316(b)(2)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AU.L2-3.3.1"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_object_lock_configuration.evidence_vault"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_log_group.api_access"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/evidence-vault.tf",
+                    "text": "Terraform source: evidence-vault.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Evidence retention (partial, 1-day lab setting): policy/plan.json shows the vault's Object Lock default retention and the 365-day API log retention; verify-evidence.sh confirms the lock on this bundle. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "Lab deployment uses GOVERNANCE mode with 1-day retention so the account can be torn down. Production parameter: COMPLIANCE mode with at least the SOC 2 Type II observation period plus the audit fieldwork window (>= 400 days), or 2190 days where HIPAA 164.316(b)(2) applies."
+              },
+              {
+                "uuid": "433cea95-e638-49ea-a685-409c64ad5792",
+                "control-id": "si-4",
+                "description": "CloudTrail events stream to CloudWatch Logs, where CIS AWS Foundations-style metric filters alarm on root-account use, CloudTrail changes, KMS key disable/deletion/policy changes, IAM policy changes, S3 bucket policy/encryption/Object Lock changes and bursts of unauthorized API calls. Workload alarms fire on DLQ depth > 0, Lambda errors and API 5xx responses. All alarms notify a KMS-encrypted SNS topic. The intake Lambda has active X-Ray tracing and the API stage emits detailed per-route metrics.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.3"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(a)(1)(ii)(D)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SI.L2-3.14.6"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "SI.L2-3.14.7"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-06"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_log_metric_filter.security"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_metric_alarm.security"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_metric_alarm.dlq_not_empty"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_metric_alarm.lambda_errors"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_metric_alarm.api_5xx"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_sns_topic.security_alerts"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_sqs_queue.intake_dlq"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "compliance.soc2.gap06_lambda_resilience"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "policy",
+                    "href": "../../policies/gap06_lambda_resilience.rego",
+                    "text": "Conftest gate: compliance.soc2.gap06_lambda_resilience (fails the plan if the control is missing)"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/monitoring.tf",
+                    "text": "Terraform source: monitoring.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/cloudtrail.tf",
+                    "text": "Terraform source: cloudtrail.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Monitoring and alerting (GAP-06): policy/conftest-results.json shows gap06_lambda_resilience passing (DLQ, X-Ray); policy/plan.json shows the six CIS security alarms, the DLQ, 5xx and Lambda errors alarms and the encrypted SNS topic. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "Alert triage and response follow the incident response procedure (ir-4). Enhancement: enable Amazon GuardDuty for managed threat detection."
+              },
+              {
+                "uuid": "044a0a80-8e3f-43c0-bc50-718823a1702c",
+                "control-id": "cm-6",
+                "description": "The workload's secure configuration baseline is codified in Terraform. Provider default_tags apply Project, ManagedBy, Workload and DataClass=phi to every taggable resource. Hardening is applied through an override file so each baseline setting is an explicit, reviewable block.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.1"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC8.1"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "CM.L2-3.4.2"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "provider.aws.default_tags"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/main.tf",
+                    "text": "Terraform source: main.tf"
+                  },
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening_override.tf",
+                    "text": "Terraform source: hardening_override.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Configuration baseline: policy/plan.json is the full codified baseline, including provider default tags (configuration only); the Rego suite results under policy/ show the baseline is tested. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "1fa5fe58-06a6-44e2-becf-abb637edca32",
+                "control-id": "si-12",
+                "description": "Retention and disposal of PHI objects and non-current versions in the uploads bucket.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "planned"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "C1.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.310(d)(2)(i)"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket.uploads"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/hardening.tf",
+                    "text": "Terraform source: hardening.tf"
+                  }
+                ],
+                "remarks": "PLANNED: aws_s3_bucket_lifecycle_configuration expiring non-current versions after the documented retention period, aligned to the Acme data-retention policy."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "uuid": "8243e0ce-3484-40b2-aa76-3e5f25212b1b",
+        "type": "service",
+        "title": "CI/CD evidence pipeline (GitHub Actions + AWS OIDC)",
+        "description": "Keyless GitHub Actions access to AWS with separated plan and apply roles; every run signs and vaults its evidence.",
+        "purpose": "Enforce change control and produce tamper-evident evidence per change.",
+        "props": [
+          {
+            "name": "primary-framework",
+            "value": "SOC 2 Trust Services Criteria"
+          }
+        ],
+        "responsible-roles": [
+          {
+            "role-id": "provider",
+            "party-uuids": [
+              "8cb5dcab-7e68-46e4-86a7-62751b08f18d"
+            ]
+          }
+        ],
+        "control-implementations": [
+          {
+            "uuid": "18699843-5d6c-4883-b998-35713c3cae4e",
+            "source": "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",
+            "description": "NIST 800-53 Rev 5 controls implemented by the pipeline, cross-referenced to SOC 2 TSC.",
+            "implemented-requirements": [
+              {
+                "uuid": "b8dce905-d920-497f-8b78-29388630cd97",
+                "control-id": "ia-5",
+                "description": "GitHub Actions authenticates to AWS with OIDC web-identity federation. No long-lived access keys exist. Tokens are accepted only with audience sts.amazonaws.com and a subject matching this repository; sessions last at most one hour.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.1"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(d)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "IA.L2-3.5.2"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.gh_plan"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.gh_apply"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/oidc-trust.tf",
+                    "text": "Terraform source: oidc-trust.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "No long-lived CI keys: policy/plan.json shows the gh-plan and gh-apply roles trusting only GitHub OIDC with audience sts.amazonaws.com (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "2812cb27-178d-4162-a6a2-4d6a17439ad4",
+                "control-id": "ac-5",
+                "description": "Duties are separated between two CI roles. gh-plan (any branch/PR) is read-only, can upload evidence, and is explicitly denied PHI data-plane reads on the submissions table and uploads objects. gh-apply is assumable only from main or the protected 'production' environment. gh-apply is denied any IAM change to the CI roles themselves, and cannot reach the evidence vault or CloudTrail bucket (outside its bucket prefix).",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.3"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.312(a)(1)"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(a)(4)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AC.L2-3.1.4"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.gh_plan"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.gh_plan_deny_phi"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.gh_apply"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.gh_apply"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/oidc-trust.tf",
+                    "text": "Terraform source: oidc-trust.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Separation of CI duties: policy/plan.json shows read-only gh-plan with its PHI-read deny, and gh-apply limited to main or the production environment (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "9cfd55b8-3ca9-411b-b716-7e57c79a8c5d",
+                "control-id": "cm-5",
+                "description": "Only the gh-apply role can change workload infrastructure, scoped to the workload's services in-region, to buckets and IAM roles under the acme-health-intake- prefix, and to iam:PassRole for Lambda only.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC8.1"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "CM.L2-3.4.5"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.gh_apply"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/oidc-trust.tf",
+                    "text": "Terraform source: oidc-trust.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Change access restricted: policy/plan.json shows gh-apply's scoped permissions and its explicit denies on self-modification, CloudTrail and the evidence key (configuration only). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ]
+              },
+              {
+                "uuid": "9bb9b939-ad98-4a41-874f-554e02ad4db9",
+                "control-id": "cm-3",
+                "description": "Infrastructure changes flow PR -> terraform plan -> Conftest policy gate -> apply from main. The apply credential is unavailable to any other branch.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC8.1"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "CM.L2-3.4.3"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.gh_apply"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/oidc-trust.tf",
+                    "text": "Terraform source: oidc-trust.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Change gate result: policy/conftest-results.json and conftest-results.xml record the gate verdict on the change (20 passed, 0 failures); manifest.json records the commit and tool versions. Run by hand, not yet by the GitHub workflow. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "Branch protection (required reviews, required status checks, no force push) and the 'production' environment's required reviewers are GitHub settings, not Terraform. Evidence: exported branch-protection JSON stored in the vault each run. Remote Terraform state (S3 backend) is required before the pipeline can apply."
+              },
+              {
+                "uuid": "30f05c20-268d-40be-98a4-fb8efa0d3d46",
+                "control-id": "ca-7",
+                "description": "Every pipeline run bundles plan.json, Conftest results and scan output, signs the bundle with Cosign keyless signing, and uploads bundle, SHA-256 digest, signature and receipt (with S3 VersionId) to the Object Lock vault under runs/<run_id>/ via a write-only policy.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC4.1"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(a)(8)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "CA.L2-3.12.3"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_policy.evidence_writer"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket.evidence_vault"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "reference",
+                    "href": "../../terraform/evidence-vault.tf",
+                    "text": "Terraform source: evidence-vault.tf"
+                  },
+                  {
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "rel": "evidence",
+                    "media-type": "application/json",
+                    "text": "Continuous monitoring run: manifest.json (hash of every file), the Rego suite results under policy/ and oscal/oscal-validate.txt, signed with Cosign and stored Object Locked. Run by hand, not yet on a schedule or per PR. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                  }
+                ],
+                "remarks": "Vault and write permissions are provisioned. The Layer 3 workflow (.github/workflows) is still to be added to this repository."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "uuid": "6bf75c5d-5d6b-4470-a04c-373b20a06157",
+        "type": "policy",
+        "title": "Acme Health security policies and procedures",
+        "description": "Organizational controls that cannot be enforced in code.",
+        "purpose": "Cover SOC 2 criteria satisfied by process rather than configuration.",
+        "props": [
+          {
+            "name": "primary-framework",
+            "value": "SOC 2 Trust Services Criteria"
+          }
+        ],
+        "responsible-roles": [
+          {
+            "role-id": "provider",
+            "party-uuids": [
+              "8cb5dcab-7e68-46e4-86a7-62751b08f18d"
+            ]
+          }
+        ],
+        "control-implementations": [
+          {
+            "uuid": "c93a880f-efcb-4c3f-84ad-c80b57501547",
+            "source": "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",
+            "description": "NIST 800-53 Rev 5 controls implemented by process, cross-referenced to SOC 2 TSC.",
+            "implemented-requirements": [
+              {
+                "uuid": "f81f3845-97ac-4aae-b53c-a89c3ba7c224",
+                "control-id": "ac-2",
+                "description": "Quarterly user access review of AWS IAM principals, GitHub repository collaborators and the 'production' environment's reviewers. Results are signed off by the system owner and stored in the evidence vault.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "planned"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.2"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.3"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(a)(4)(ii)(C)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "AC.L2-3.1.1"
+                  }
+                ]
+              },
+              {
+                "uuid": "327a6764-ece7-4292-8d6b-404fe2f352eb",
+                "control-id": "ir-4",
+                "description": "Incident response procedure covering triage of security alerts, PHI breach assessment and HIPAA breach notification timelines, plus a post-incident review.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "planned"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.3"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.4"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC7.5"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(a)(6)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "IR.L2-3.6.1"
+                  }
+                ]
+              },
+              {
+                "uuid": "6db1f977-2357-49a7-b513-b756b5ee674b",
+                "control-id": "ra-3",
+                "description": "Annual risk assessment of the intake workload, including the residual risks recorded in this component (WAF on the HTTP API, CloudTrail bucket Object Lock, PHI disposal schedule).",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "planned"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC3.1"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC3.2"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC3.4"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(a)(1)(ii)(A)"
+                  },
+                  {
+                    "name": "cmmc-l2",
+                    "value": "RA.L2-3.11.1"
+                  }
+                ]
+              },
+              {
+                "uuid": "38bacb25-bbab-4ff3-a726-6e220e20d79f",
+                "control-id": "sa-9",
+                "description": "Vendor management for AWS and GitHub: AWS Business Associate Addendum executed, and annual review of AWS and GitHub SOC 2 reports including complementary user entity controls.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "planned"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC9.2"
+                  },
+                  {
+                    "name": "hipaa",
+                    "value": "164.308(b)(1)"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
