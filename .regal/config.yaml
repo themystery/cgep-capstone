@@ -1,0 +1,17 @@
+rules:
+  idiomatic:
+    directory-package-mismatch:
+      level: ignore
+    # Conftest evaluates the `deny` rules by convention; no OPA entrypoint needed.
+    no-defined-entrypoint:
+      level: ignore
+    # array.flatten is newer than the OPA bundled with Conftest v0.50 (grc-gate.yml).
+    use-array-flatten:
+      level: ignore
+    # $"..." interpolation needs OPA >= 1.x; Conftest v0.50 bundles 0.6x.
+    prefer-string-interpolation:
+      level: ignore
+  style:
+    # Deny messages are full sentences for auditors; keep them on one line.
+    line-length:
+      level: ignore
