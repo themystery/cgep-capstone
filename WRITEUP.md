@@ -6,14 +6,12 @@ For this capstone I added controls around the deliberately non-compliant Acme He
 
 | Layer | What I built | Status |
 |---|---|---|
-| 1. GRC baseline (Terraform) | Customer-managed KMS keys, an Object Lock evidence vault, CloudTrail, monitoring, CI roles, and fixes for all 8 gaps | **Deployed to AWS.** 59 of 60 resources created and 3 of 4 changes made. The last change (the Lambda's concurrency limit) is waiting on an AWS quota increase. |
+| 1. GRC baseline (Terraform) | Customer-managed KMS keys, an Object Lock evidence vault, CloudTrail, monitoring, CI roles, and fixes for all 8 gaps | **Fully deployed to AWS.** All 60 resources created and all 4 starter changes made. A fresh plan shows no differences from the live account, and the API still works. |
 | 2. Policy suite (Rego) | 8 policies, one per gap, with 39 unit tests | **Built and passing.** 0 failures on my real plan, and re-introduced gaps fail. |
-| 3. Pipeline (GitHub Actions) | 3 scripts and a GitHub Actions workflow that check, sign and store evidence | **Scripts run end to end.** I captured a signed run into the vault and it passed every verification check. The workflow is written but hasn't run on GitHub yet. |
+| 3. Pipeline (GitHub Actions) | 3 scripts and a GitHub Actions workflow that check, sign and store evidence | **Scripts run end to end.** I captured a signed run into the vault and it passed every verification check. On GitHub, the workflow's first job (policy suite) passes; the AWS jobs are waiting on repository variables. |
 | 4. OSCAL component | Component definition and profile | **Built.** 24 requirements across 3 components. It's schema-valid and linked to my policies. |
 
-I closed all eight gaps in Terraform, and a policy detects each one. Two are not fully closed yet:
-- **GAP-06:** fixed in code, but the live Lambda doesn't have its concurrency limit yet. My AWS account only allows 5 concurrent Lambda runs, which is too low to reserve any. I've asked AWS to raise it.
-- **GAP-08:** WAF can't attach to an API Gateway HTTP API (see [Residual risks](#residual-risks-and-planned-work)).
+I closed all eight gaps in Terraform, and a policy detects each one. All eight fixes are live in AWS. One gap is only partly closed: **GAP-08**, because WAF can't attach to an API Gateway HTTP API (see [Residual risks](#residual-risks-and-planned-work)).
 
 ## 1. My primary framework: SOC 2 Trust Services Criteria
 
@@ -121,7 +119,7 @@ GAPS.md describes three layers for addressing a gap. For every gap I used **all 
 | **GAP-03** No TLS-only bucket policy | `aws_s3_bucket_policy.uploads`: denies `aws:SecureTransport = false` and TLS below 1.2. I made the vault and CloudTrail buckets deny non-TLS too. | [gap03_s3_tls](policies/gap03_s3_tls.rego) | sc-8 | CC6.7 | Closed |
 | **GAP-04** No versioning | `aws_s3_bucket_versioning.uploads`, plus DynamoDB point-in-time recovery | [gap04_recoverability](policies/gap04_recoverability.rego) | cp-9 | A1.2 | Closed |
 | **GAP-05** Lambda outside the VPC | Override: `vpc_config` in the private subnets. A private route table with S3 and DynamoDB gateway endpoints. A security group with no ingress, egress only on 443 to the endpoint prefix lists. | [gap05_lambda_vpc](policies/gap05_lambda_vpc.rego) | sc-7 | CC6.6 | Closed |
-| **GAP-06** No concurrency limit, DLQ or X-Ray | Override: reserved concurrency, `dead_letter_config` (SQS encrypted with the PHI key), `tracing_config` set to Active. Plus alarms on DLQ depth and Lambda errors. | [gap06_lambda_resilience](policies/gap06_lambda_resilience.rego) | si-4, sc-5 | CC7.2, A1.1 | **Closed in code.** DLQ and X-Ray are live; the concurrency limit and Lambda errors alarm go live once AWS raises my quota. |
+| **GAP-06** No concurrency limit, DLQ or X-Ray | Override: reserved concurrency, `dead_letter_config` (SQS encrypted with the PHI key), `tracing_config` set to Active. Plus alarms on DLQ depth and Lambda errors. | [gap06_lambda_resilience](policies/gap06_lambda_resilience.rego) | si-4, sc-5 | CC7.2, A1.1 | Closed |
 | **GAP-07** `dynamodb:*` and `s3:*` | Override: the inline policy now uses `data.aws_iam_policy_document.lambda_inline`, which grants exactly `dynamodb:PutItem`, `s3:PutObject` on `uploads/*`, `sqs:SendMessage` and KMS use through `kms:ViaService` | [gap07_lambda_least_privilege](policies/gap07_lambda_least_privilege.rego) | ac-6 | CC6.3 | Closed |
 | **GAP-08** No access logs, throttling or WAF | Override: `access_log_settings` to an encrypted log group (365 days; I excluded request bodies because they contain PHI) and stage throttling. Plus an API 5xx alarm. | [gap08_api_logging_throttling](policies/gap08_api_logging_throttling.rego) | au-12, au-3, sc-5; WAF under sc-7 | CC7.2, A1.1 | **Partly closed.** I documented WAF as a residual risk in OSCAL. |
 
@@ -235,10 +233,20 @@ It has three jobs:
 - **Signed by the workflow, not a person.** On GitHub, Cosign signs with the workflow's own identity. The verify step checks that identity, so a bundle signed anywhere else fails.
 
 **What it needs before it can run on GitHub:**
-- This repository pushed to my fork, named `cgep-capstone`, on its `main` branch. My OIDC roles only trust that repository and branch.
+- This repository on my fork, `cgep-capstone`, on its `main` branch. **Done.** My OIDC roles only trust that repository and branch.
 - Repository variables from my Terraform outputs: `AWS_ROLE_ARN`, `AWS_APPLY_ROLE_ARN`, `EVIDENCE_VAULT`.
 - A `production` environment with required reviewers. That approval is the human sign-off for changes.
 - Remote Terraform state (`TF_STATE_BUCKET`). Until then the `apply` job is skipped on purpose.
+
+### First run on GitHub
+
+Pushing to `main` started the workflow (run `51154213775`, on commit `69f4192`):
+
+| Job | Result | Why |
+|---|---|---|
+| Policy suite (no AWS) | **Passed** | All suite checks passed; the starter was caught on all 8 gaps, and my fixed version had 0 failures |
+| Plan, gate, sign, vault | Skipped | By design, it runs on pull requests, not pushes |
+| Apply (production) | Skipped | By design, until I set `AWS_APPLY_ROLE_ARN` and `TF_STATE_BUCKET` |
 
 ### Running it locally: what happened
 
@@ -255,7 +263,9 @@ I ran the capture and verify scripts against my deployed vault.
 
 Attempt 2 was already uploaded, so it's still in the vault, marked as failed (exit code `2`). I left it there: the vault is meant to keep failures too.
 
-**Attempt 3 passed**, and `verify-evidence.sh` passed every check (see [section 8](#8-how-i-verified-it)). While verifying, I also fixed a Windows-only bug: the AWS CLI couldn't read a file path that Git Bash hadn't converted.
+**Attempt 3 passed**, and `verify-evidence.sh` passed every check. While verifying, I also fixed a Windows-only bug: the AWS CLI couldn't read a file path that Git Bash hadn't converted.
+
+**After GAP-06 went live, I captured a new run** (`local-20261224T074259Z`) from the committed repository. It passed every check too (see [section 8](#8-how-i-verified-it)), and my OSCAL evidence links now point to it.
 
 ## 7. Layer 4: My OSCAL component
 
@@ -276,7 +286,7 @@ Attempt 2 was already uploaded, so it's still in the vault, marked as failed (ex
 
 **How my evidence links work.** Every implemented or partial control (19 of them) links to the receipt of my passing evidence run:
 
-`s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json`
+`s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json`
 
 The receipt names the exact locked file, by its S3 version and fingerprint. Each link's label then says, in plain words, **what inside that file proves this control**. For example:
 
@@ -290,7 +300,7 @@ The receipt names the exact locked file, by its S3 version and fingerprint. Each
 - **10 controls are checked by a policy**, and their labels name it.
 - **7 controls rely on the plan's configuration alone**, and their labels say so.
 - **2 controls (cm-3, ca-7) are proved by the run itself:** the gate verdict, the manifest and the signature. Their labels say the run was by hand, not yet by GitHub.
-- **Unfinished items are labelled as such.** For example, sc-5's concurrency limit is shown as a planned value until the quota re-apply.
+- **Unfinished items would be labelled as such.** sc-5's label said "planned value" until the concurrency limit went live; it now says the limit is live and confirmed.
 
 The 5 planned controls have no evidence link, because there's nothing to prove yet.
 
@@ -321,31 +331,44 @@ The 5 planned controls have no evidence link, because there's nothing to prove y
 
 | What | Result |
 |---|---|
-| New resources | **59 of 60 created**, including the KMS keys, evidence vault, CloudTrail, alarms and CI roles |
-| Changes to starter resources | **3 of 4 done:** DynamoDB, the Lambda's permissions, the API stage |
-| Lambda function | **Partly done.** It's now in the private subnets, with X-Ray tracing and the DLQ. Setting its concurrency limit failed, as I expected: my account allows only 5 concurrent runs, and AWS won't let a function reserve any unless at least 5 stay free. |
-| CloudTrail | Created and logging (`IsLogging = true`) |
-| What's left | One re-apply: the Lambda concurrency limit and the Lambda errors alarm (which depends on the Lambda). I've asked AWS to raise the limit from 5 to 1,000; the request is with AWS support. |
+I deployed in two steps, because my new AWS account only allowed 5 Lambda runs at once.
 
-### Evidence run (`local-20261222T191126Z`)
+| Step | Result |
+|---|---|
+| **First apply** | 59 of 60 resources created and 3 of 4 starter changes made. The Lambda moved into the private subnets with X-Ray and the DLQ, but setting its concurrency limit failed, as I expected: AWS won't let a function reserve any concurrency unless at least 5 stay free, and 5 was the whole account. |
+| **Quota increase** | I asked AWS to raise the limit from 5 to 1,000. AWS support approved it. |
+| **Second apply** | Exactly the 2 changes left: reserved concurrency set to 10, and the Lambda errors alarm created (it depends on the Lambda, so it was skipped the first time). |
+
+**After both applies:**
 
 | Check | Result |
 |---|---|
-| Policy gate | **Pass.** All suite checks pass, and Conftest gives 0 failures. |
+| Lambda reserved concurrency | **10**, read back from AWS |
+| CloudTrail | Logging (`IsLogging = true`) |
+| Drift check | A fresh `terraform plan` shows **no changes**: the live account matches my code |
+| Smoke test (the starter's own `make test` request) | **HTTP 200, `"status": "received"`.** The hardened API still works with the Lambda inside the VPC. |
+
+### Evidence run (`local-20261224T074259Z`)
+
+| Check | Result |
+|---|---|
+| Policy gate | **Pass.** All suite checks pass, and Conftest gives 0 failures on the post-deploy plan. |
 | OSCAL | **Pass.** Both files valid; every policy link resolves. |
 | Integrity | **Pass.** The file's fingerprint matches the receipt and the `.sha256` file. |
 | Signature | **Pass.** It verifies with `cosign.pub`. |
-| Lock | **Pass.** Locked (GOVERNANCE) until 2026-12-23. The vault locks new files by default. |
+| Lock | **Pass.** Locked (GOVERNANCE) until 2026-12-25. The vault locks new files by default. |
 | Encryption | **Pass.** Encrypted with my evidence key. |
 | Bypass block | **Pass.** AWS says the lock override is **explicitly denied**, even for my administrator user. |
-| Contents | **Pass.** All 15 files match the manifest. |
+| Contents | **Pass.** All 15 files match the manifest, and the run records commit `69f4192`, my final committed code. |
 
 **Result: PASS, with 0 warnings.** Anyone can repeat this with:
 ```bash
 scripts/verify-evidence.sh --vault acme-health-evidence-vault-731c25f1 \
-  --run-id local-20261222T191126Z --key cosign.pub
+  --run-id local-20261224T074259Z --key cosign.pub
 ```
-From 2026-12-23 the lock check will show a warning, because my lab retention is only 1 day. That's expected.
+From 2026-12-25 the lock check will show a warning, because my lab retention is only 1 day. That's expected.
+
+My earlier run, `local-20261222T191126Z`, also passed every check. It's still in the vault, alongside the failed attempt.
 
 ## 9. My key decisions and trade-offs
 
@@ -366,20 +389,17 @@ From 2026-12-23 the lock check will show a warning, because my lab retention is 
 | No WAF in front of the HTTP API | sc-7 (partial) | Requests aren't filtered at layer 7. Throttling and access logs compensate. | Move to a REST API, or put CloudFront with WAF managed rules in front |
 | CloudTrail bucket has no Object Lock | au-9 (partial) | An administrator could delete log files. Log-file validation makes this detectable but doesn't prevent it. | COMPLIANCE-mode Object Lock in production, or deliver logs to a separate log-archive account |
 | 1-day evidence retention (lab) | au-11 (partial) | Evidence would expire before an audit | COMPLIANCE mode with 400 or more days |
-| Live Lambda has no concurrency limit yet | sc-5 (GAP-06) | A traffic spike could use up all concurrency in the account. The account limit of 5 caps it in the meantime. | Re-apply once AWS raises the quota |
-| Workflow hasn't run on GitHub; state is local | cm-3, ca-7 (partial) | Changes aren't yet checked automatically on every PR. Evidence capture works, but I've only run it by hand. | Push the repo, set the variables, move state to an S3 backend, export branch protection as evidence |
+| AWS jobs haven't run on GitHub; state is local | cm-3, ca-7 (partial) | The policy suite runs on GitHub, but plans aren't yet gated and vaulted automatically on every PR. I've run evidence capture by hand. | Set the variables, move state to an S3 backend, export branch protection as evidence |
 | No disposal schedule for PHI | si-12 (planned) | Old versions are kept forever | A lifecycle rule that expires old versions, matching a data-retention policy |
 | Process controls | ac-2, ir-4, ra-3, sa-9 (planned) | I haven't documented access review, incident response, risk assessment or vendor management yet | Write them as procedures and store sign-offs in the vault |
 | Restore testing | cp-9 remark | I haven't proven my backups are restorable | A point-in-time restore and an S3 version restore at least once a year, with results recorded |
 
 ## My next steps
 
-1. **Finish GAP-06.** When AWS approves the quota increase, re-apply. That adds the Lambda's concurrency limit and the Lambda errors alarm. Then capture and verify a new evidence run.
-2. **Move my Terraform state to an S3 backend** (named `acme-health-intake-*` so `gh-apply` can use it).
-3. **Put the workflow live:**
-   - push this repository to my `cgep-capstone` fork on `main`
+1. **Move my Terraform state to an S3 backend** (named `acme-health-intake-*` so `gh-apply` can use it).
+2. **Put the workflow live:**
    - set the repository variables
    - add reviewers to the `production` environment
    - open a test PR to watch the gate run
-4. **Move my OSCAL evidence links to a newer run.** They point at my local run `local-20261222T191126Z` now. I'll repoint them after the GAP-06 re-apply, and again once the GitHub workflow produces its first run.
-5. **Write the four process documents**, and move their OSCAL requirements from planned to implemented.
+3. **Move my OSCAL evidence links to a GitHub run** once the workflow produces its first one. They point at my local run `local-20261224T074259Z` now.
+4. **Write the four process documents**, and move their OSCAL requirements from planned to implemented.

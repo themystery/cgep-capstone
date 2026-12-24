@@ -3,7 +3,7 @@
     "uuid": "4d4b2d26-150f-4f15-91fd-cc8e8668ae23",
     "metadata": {
       "title": "Acme Health Patient Intake API: governed system",
-      "last-modified": "2026-12-22T19:21:27.000000+00:00",
+      "last-modified": "2026-12-24T07:44:41.000000+00:00",
       "version": "0.1.0-draft",
       "oscal-version": "1.1.3",
       "roles": [
@@ -137,10 +137,10 @@
                     "text": "Terraform source: hardening_override.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Encryption at rest (GAP-01, GAP-02): policy/conftest-results.json shows gap01_s3_cmk and gap02_dynamodb_cmk passing; policy/plan.json shows SSE-KMS with the PHI key on the uploads bucket, DynamoDB table, DLQ and API access log group. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Encryption at rest (GAP-01, GAP-02): policy/conftest-results.json shows gap01_s3_cmk and gap02_dynamodb_cmk passing; policy/plan.json shows SSE-KMS with the PHI key on the uploads bucket, DynamoDB table, DLQ and API access log group. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -209,10 +209,10 @@
                     "text": "Terraform source: oidc-trust.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Key management: policy/plan.json shows both customer-managed keys (PHI and evidence) with 365-day rotation and their key policies; policy/conftest-results.json shows gap01_s3_cmk rejecting AWS-managed keys. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Key management: policy/plan.json shows both customer-managed keys (PHI and evidence) with 365-day rotation and their key policies; policy/conftest-results.json shows gap01_s3_cmk rejecting AWS-managed keys. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "The gh-apply CI role is explicitly denied administration of the evidence key (PutKeyPolicy, ScheduleKeyDeletion, DisableKey, CreateGrant, alias changes) via DenyEvidenceKeyAdministration, and key disable/delete/policy events raise an alarm (si-4)."
@@ -281,10 +281,10 @@
                     "text": "Terraform source: cloudtrail.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "TLS-only access (GAP-03): policy/conftest-results.json shows gap03_s3_tls passing; policy/plan.json shows the aws:SecureTransport deny on the uploads, vault and CloudTrail bucket policies. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "TLS-only access (GAP-03): policy/conftest-results.json shows gap03_s3_tls passing; policy/plan.json shows the aws:SecureTransport deny on the uploads, vault and CloudTrail bucket policies. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -339,10 +339,10 @@
                     "text": "Terraform source: cloudtrail.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Public access blocked: policy/plan.json shows all four public-access-block settings true on the uploads, vault and CloudTrail buckets (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Public access blocked: policy/plan.json shows all four public-access-block settings true on the uploads, vault and CloudTrail buckets (configuration only; no Rego policy checks this). Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -392,10 +392,10 @@
                     "text": "Terraform source: hardening_override.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Lambda least privilege (GAP-07): policy/conftest-results.json shows gap07_lambda_least_privilege passing; policy/plan.json shows the inline policy limited to PutItem, PutObject on uploads/*, SendMessage and KMS via service. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Lambda least privilege (GAP-07): policy/conftest-results.json shows gap07_lambda_least_privilege passing; policy/plan.json shows the inline policy limited to PutItem, PutObject on uploads/*, SendMessage and KMS via service. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -470,10 +470,10 @@
                     "text": "Terraform source: hardening_override.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Network boundary (GAP-05; WAF still open): policy/conftest-results.json shows gap05_lambda_vpc passing; policy/plan.json shows the Lambda in private subnets, its security group and the S3 and DynamoDB gateway endpoints. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Network boundary (GAP-05; WAF still open): policy/conftest-results.json shows gap05_lambda_vpc passing; policy/plan.json shows the Lambda in private subnets, its security group and the S3 and DynamoDB gateway endpoints. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "RESIDUAL (GAP-08, WAF): AWS WAFv2 cannot be associated with API Gateway HTTP APIs. Compensating controls: stage throttling (sc-5) and access logging (au-3). PLANNED: migrate to a REST API or front with CloudFront + WAF managed rule groups."
@@ -542,10 +542,10 @@
                     "text": "Terraform source: hardening.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Capacity limits (GAP-06, GAP-08): policy/conftest-results.json shows gap06_lambda_resilience and gap08_api_logging_throttling passing; policy/plan.json shows API throttling and reserved concurrency 10 (planned value: live once the Lambda quota increase is applied). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Capacity limits (GAP-06, GAP-08): policy/conftest-results.json shows gap06_lambda_resilience and gap08_api_logging_throttling passing; policy/plan.json shows API throttling and reserved concurrency 10, both live (reserved concurrency confirmed 10 after the quota increase). Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -608,10 +608,10 @@
                     "text": "Terraform source: hardening_override.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Recoverability (GAP-04): policy/conftest-results.json shows gap04_recoverability passing; policy/plan.json shows uploads bucket versioning and DynamoDB point-in-time recovery. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Recoverability (GAP-04): policy/conftest-results.json shows gap04_recoverability passing; policy/plan.json shows uploads bucket versioning and DynamoDB point-in-time recovery. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "Restore testing (A1.3) is a recurring procedure: perform and record a PITR restore and an S3 version restore at least annually."
@@ -692,10 +692,10 @@
                     "text": "Terraform source: hardening_override.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Audit logging (GAP-08): policy/conftest-results.json shows gap08_api_logging_throttling passing; policy/plan.json shows the multi-region trail with PHI data events and the API access log settings. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Audit logging (GAP-08): policy/conftest-results.json shows gap08_api_logging_throttling passing; policy/plan.json shows the multi-region trail with PHI data events and the API access log settings. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -754,10 +754,10 @@
                     "text": "Terraform source: cloudtrail.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Audit record content (GAP-08): policy/conftest-results.json shows gap08_api_logging_throttling passing; policy/plan.json shows the API access log format fields (request ID, source IP, route, status, latency). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Audit record content (GAP-08): policy/conftest-results.json shows gap08_api_logging_throttling passing; policy/plan.json shows the API access log format fields (request ID, source IP, route, status, latency). Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -815,10 +815,10 @@
                     "text": "Terraform source: oidc-trust.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Audit log protection (partial): policy/plan.json shows CloudTrail log-file validation, the evidence-key encryption and gh-apply's audit-tampering denies (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Audit log protection (partial): policy/plan.json shows CloudTrail log-file validation, the evidence-key encryption and gh-apply's audit-tampering denies (configuration only; no Rego policy checks this). Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "RESIDUAL: the CloudTrail S3 bucket has no Object Lock, so an account administrator could delete log files; log-file validation makes this detectable but not preventable. Accepted for the lab so the account can be torn down. PLANNED (production): Object Lock COMPLIANCE on the trail bucket, or delivery to a separate log-archive account."
@@ -869,10 +869,10 @@
                     "text": "Terraform source: hardening.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Evidence retention (partial, 1-day lab setting): policy/plan.json shows the vault's Object Lock default retention and the 365-day API log retention; verify-evidence.sh confirms the lock on this bundle. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Evidence retention (partial, 1-day lab setting): policy/plan.json shows the vault's Object Lock default retention and the 365-day API log retention; verify-evidence.sh confirms the lock on this bundle. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "Lab deployment uses GOVERNANCE mode with 1-day retention so the account can be torn down. Production parameter: COMPLIANCE mode with at least the SOC 2 Type II observation period plus the audit fieldwork window (>= 400 days), or 2190 days where HIPAA 164.316(b)(2) applies."
@@ -974,10 +974,10 @@
                     "text": "Terraform source: hardening.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Monitoring and alerting (GAP-06): policy/conftest-results.json shows gap06_lambda_resilience passing (DLQ, X-Ray); policy/plan.json shows the six CIS security alarms, the DLQ, 5xx and Lambda errors alarms and the encrypted SNS topic. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Monitoring and alerting (GAP-06): policy/conftest-results.json shows gap06_lambda_resilience passing (DLQ, X-Ray); policy/plan.json shows the six CIS security alarms, the DLQ, 5xx and Lambda errors alarms and the encrypted SNS topic. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "Alert triage and response follow the incident response procedure (ir-4). Enhancement: enable Amazon GuardDuty for managed threat detection."
@@ -1020,10 +1020,10 @@
                     "text": "Terraform source: hardening_override.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Configuration baseline: policy/plan.json is the full codified baseline, including provider default tags (configuration only); the Rego suite results under policy/ show the baseline is tested. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Configuration baseline: policy/plan.json is the full codified baseline, including provider default tags (configuration only); the Rego suite results under policy/ show the baseline is tested. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -1129,10 +1129,10 @@
                     "text": "Terraform source: oidc-trust.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "No long-lived CI keys: policy/plan.json shows the gh-plan and gh-apply roles trusting only GitHub OIDC with audience sts.amazonaws.com (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "No long-lived CI keys: policy/plan.json shows the gh-plan and gh-apply roles trusting only GitHub OIDC with audience sts.amazonaws.com (configuration only; no Rego policy checks this). Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -1185,10 +1185,10 @@
                     "text": "Terraform source: oidc-trust.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Separation of CI duties: policy/plan.json shows read-only gh-plan with its PHI-read deny, and gh-apply limited to main or the production environment (configuration only; no Rego policy checks this). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Separation of CI duties: policy/plan.json shows read-only gh-plan with its PHI-read deny, and gh-apply limited to main or the production environment (configuration only; no Rego policy checks this). Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -1221,10 +1221,10 @@
                     "text": "Terraform source: oidc-trust.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Change access restricted: policy/plan.json shows gh-apply's scoped permissions and its explicit denies on self-modification, CloudTrail and the evidence key (configuration only). Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Change access restricted: policy/plan.json shows gh-apply's scoped permissions and its explicit denies on self-modification, CloudTrail and the evidence key (configuration only). Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ]
               },
@@ -1257,10 +1257,10 @@
                     "text": "Terraform source: oidc-trust.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Change gate result: policy/conftest-results.json and conftest-results.xml record the gate verdict on the change (20 passed, 0 failures); manifest.json records the commit and tool versions. Run by hand, not yet by the GitHub workflow. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Change gate result: policy/conftest-results.json and conftest-results.xml record the gate verdict on the change (20 passed, 0 failures); manifest.json records the commit and tool versions. Run by hand, not yet by the GitHub workflow. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "Branch protection (required reviews, required status checks, no force push) and the 'production' environment's required reviewers are GitHub settings, not Terraform. Evidence: exported branch-protection JSON stored in the vault each run. Remote Terraform state (S3 backend) is required before the pipeline can apply."
@@ -1306,10 +1306,10 @@
                     "text": "Terraform source: evidence-vault.tf"
                   },
                   {
-                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261222T191126Z/receipt.json",
+                    "href": "s3://acme-health-evidence-vault-731c25f1/runs/local-20261224T074259Z/receipt.json",
                     "rel": "evidence",
                     "media-type": "application/json",
-                    "text": "Continuous monitoring run: manifest.json (hash of every file), the Rego suite results under policy/ and oscal/oscal-validate.txt, signed with Cosign and stored Object Locked. Run by hand, not yet on a schedule or per PR. Run local-20261222T191126Z (gate and OSCAL passed; bundle VersionId uGH.qOu_6a5tn4FpigbZoVZ7_CRYk9gU, SHA-256 5f8a67253faba0f7...). Verify: scripts/verify-evidence.sh --run-id local-20261222T191126Z --key cosign.pub."
+                    "text": "Continuous monitoring run: manifest.json (hash of every file), the Rego suite results under policy/ and oscal/oscal-validate.txt, signed with Cosign and stored Object Locked. Run by hand, not yet on a schedule or per PR. Run local-20261224T074259Z (gate and OSCAL passed; bundle VersionId Ijqv3xpIziA7cN8y0Sl_wAM1c3Fsxtjm, SHA-256 bccf649ab94339e1...). Verify: scripts/verify-evidence.sh --run-id local-20261224T074259Z --key cosign.pub."
                   }
                 ],
                 "remarks": "Vault and write permissions are provisioned. The Layer 3 workflow (.github/workflows) is still to be added to this repository."
